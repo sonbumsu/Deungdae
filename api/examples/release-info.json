@@ -1,0 +1,13 @@
+{
+  "summary": "패드맥 0.2.0",
+  "value": {
+    "version": "0.2.0",
+    "build": "0.2.0",
+    "publishedAt": "2026-12-10T12:00:00Z",
+    "minimumOSVersion": "13.0",
+    "architectures": ["arm64", "x86_64"],
+    "downloadURL": "https://github.com/sonbumsu/PadMac/releases/download/v0.2.0/PadMac-0.2.0.zip",
+    "sha256": "2b1e0f6b5c9d4a3e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b3c2d1e0f9a8b7c6d5e",
+    "notes": "- 진동 피드백 추가\n- 스크롤 속도 개선"
+  }
+}

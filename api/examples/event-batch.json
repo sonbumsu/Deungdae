@@ -1,0 +1,18 @@
+{
+  "summary": "앱을 두 번 켠 기록",
+  "value": {
+    "installID": "6F1C2B7E-3A4D-4E5F-8A9B-0C1D2E3F4A5B",
+    "app": {
+      "bundleID": "com.sonbumsu.padmac",
+      "version": "0.1.0",
+      "build": "0.1.0",
+      "platform": "macOS",
+      "osVersion": "26.6.2",
+      "architecture": "arm64"
+    },
+    "events": [
+      { "id": "1E0A6D1C-7B2F-4C3E-9D8A-5F4B3C2D1E0F", "type": "launch", "occurredAt": "2026-12-04T01:23:45Z" },
+      { "id": "2F1B7E2D-8C3A-4D4F-AE9B-6A5C4D3E2F1A", "type": "launch", "occurredAt": "2026-12-04T09:10:11Z" }
+    ]
+  }
+}

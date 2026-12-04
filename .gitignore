@@ -1,0 +1,14 @@
+.DS_Store
+
+# SwiftPM·Xcode (스크립트는 ~/Library/Caches/Lighthouse 에서 빌드하지만, 직접 swift build 할 때를 대비)
+.build/
+.swiftpm/
+DerivedData/
+xcuserdata/
+*.xcuserstate
+Package.resolved
+
+# 서버 비밀값
+.env
+.env.*
+!.env.example
