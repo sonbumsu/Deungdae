@@ -10,7 +10,7 @@ jobs:
     name: API 명세 검사
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Redocly 린터
         run: npx --yes @redocly/cli@1 lint api/openapi.yaml
       - name: 예시가 스키마에 맞는지
@@ -20,7 +20,7 @@ jobs:
     name: SDK 테스트·빌드
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: 테스트 + swiftc 단독 빌드 + iOS 빌드
         run: ./scripts/test.sh
         env:
