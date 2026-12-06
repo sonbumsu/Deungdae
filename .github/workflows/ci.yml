@@ -25,3 +25,37 @@ jobs:
         run: ./scripts/test.sh
         env:
           LIGHTHOUSE_SCRATCH: ${{ runner.temp }}/lighthouse
+
+  server:
+    name: 서버 테스트
+    runs-on: ubuntu-latest
+    container: swift:6.4-noble
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: lighthouse
+          POSTGRES_PASSWORD: lighthouse
+          POSTGRES_DB: lighthouse_test
+        options: >-
+          --health-cmd "pg_isready -U lighthouse"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 15
+    env:
+      TEST_DATABASE_URL: postgres://lighthouse:lighthouse@postgres:5432/lighthouse_test
+    steps:
+      - uses: actions/checkout@v5
+      - name: 준비
+        run: |
+          apt-get update -q && apt-get install -yq ruby
+          echo "LIGHTHOUSE_SCRATCH=$GITHUB_WORKSPACE/.scratch" >> "$GITHUB_ENV"
+      - uses: actions/cache@v4
+        with:
+          path: .scratch
+          key: server-${{ runner.os }}-${{ hashFiles('Server/Package.resolved') }}
+          restore-keys: server-${{ runner.os }}-
+      - name: 생성 코드가 명세와 같은지
+        run: ./scripts/generate-server.sh --check
+      - name: 테스트
+        run: swift test --package-path Server --scratch-path "$LIGHTHOUSE_SCRATCH/Server"

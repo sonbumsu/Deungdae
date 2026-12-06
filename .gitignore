@@ -7,6 +7,8 @@ DerivedData/
 xcuserdata/
 *.xcuserstate
 Package.resolved
+# 서버는 배포할 때 같은 의존성 버전을 쓰도록 커밋한다
+!Server/Package.resolved
 
 # 서버 비밀값
 .env

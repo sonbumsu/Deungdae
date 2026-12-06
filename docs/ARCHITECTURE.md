@@ -41,13 +41,26 @@
 ### D7. JSON 규칙
 - 키는 camelCase, 시각은 ISO 8601 (UTC), ID는 UUID 문자열.
 
+### D8. 서버 코드는 생성기 CLI로 만들어 커밋한다
+- 빌드 플러그인 방식은 명세가 서버 패키지 안에 있어야 하는데, 명세는 SDK·대시보드와 함께 쓰려고 저장소 루트(`api/`)에 둔다. iCloud Drive가 심볼릭 링크를 믿을 만하게 다루지 못해 링크도 쓰지 않는다.
+- `scripts/generate-server.sh`가 `Server/Sources/App/Generated`를 만든다. CI가 `--check`로 명세와 생성 코드가 어긋나지 않았는지 확인한다.
+- 생성기는 외부 파일 `$ref`(`./examples/*.json`)를 읽지 못해서, `scripts/bundle-spec.rb`로 예시를 펼친 명세를 넘긴다.
+
+### D9. 서버 구조: 인증은 OpenAPI 미들웨어에서, 작업 ID로
+- `AuthMiddleware`가 작업(operationID)마다 필요한 인증을 표로 정한다. 표에 없는 작업은 막고, 명세의 모든 작업이 표에 있는지 테스트가 확인한다.
+- 수집용 키로 찾은 앱은 `@TaskLocal`로 핸들러에 넘긴다.
+- 요청 수 제한은 키별 토큰 버킷(기본 1분 120회)이고 메모리에 둔다. 서버를 여러 대로 늘리면 저장소를 옮겨야 한다.
+- OpenAPIVapor는 본문을 스트림으로 넘겨 Vapor의 본문 크기 제한이 걸리지 않으므로 `BodyLimitMiddleware`가 1MB에서 자른다.
+- 실행 기록·크래시 보고의 id는 SDK가 만든다. `ON CONFLICT DO NOTHING`으로 다시 보내도 한 번만 저장된다.
+- 요약의 버전·OS·칩 분포는 설치마다 기간 중 가장 최근 실행 기록으로 센다 (업데이트한 설치를 두 번 세지 않게). 크래시 없는 비율에 멈춤(hang)은 넣지 않는다.
+
 ## 저장소 구조
 
 ```
 등대/
 ├── api/openapi.yaml            API 명세 (계약)
 ├── Packages/LighthouseSDK/     앱에 넣는 SDK
-├── Server/                     Vapor 서버 (1단계)
+├── Server/                     Vapor 서버 (Sources/App/Generated는 생성 코드)
 ├── Apps/Dashboard/             iOS 대시보드 (3단계)
 ├── scripts/                    테스트·검사 스크립트
 └── .github/workflows/          CI

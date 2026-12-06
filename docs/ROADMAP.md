@@ -9,10 +9,13 @@
 - [x] CI: SDK 테스트 + 명세 검사
 
 ## 1단계. 서버 MVP (2주)
-- [ ] Vapor + Fluent + PostgreSQL, OpenAPI Generator로 서버 코드 생성
-- [ ] 수집 API (`/v1/events`, `/v1/crashes`), 새 버전 조회
-- [ ] 수집용 키·관리자 토큰 인증, 키별 요청 수 제한
-- [ ] 서버 테스트 (XCTVapor), Docker 이미지, 무료 호스팅에 배포
+- [x] Vapor + Fluent + PostgreSQL, OpenAPI Generator로 서버 코드 생성
+- [x] 수집 API (`/v1/events`, `/v1/crashes`), 새 버전 조회
+- [x] 릴리스 등록, 앱 목록·요약 API (크래시 묶음 API는 4단계까지 501)
+- [x] 수집용 키·관리자 토큰 인증, 키별 요청 수 제한
+- [x] 서버 테스트 (Swift Testing + VaporTesting, 실제 PostgreSQL), CI
+- [x] Docker 이미지
+- [ ] 무료 호스팅에 배포
 
 ## 2단계. SDK MVP (2주)
 - [ ] 실행 기록 묶어 보내기, 오프라인 대기열 (actor)

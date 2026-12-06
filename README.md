@@ -21,7 +21,7 @@ macOS 앱 6개(노티펫, 맥코디언, 베일, 잇다, 패드맥, 트랙패드�
 |---|---|---|
 | [`api/openapi.yaml`](api/openapi.yaml) | 서버 API 명세. SDK·서버·대시보드가 모두 이 계약을 따라요 | 초안 |
 | [`Packages/LighthouseSDK`](Packages/LighthouseSDK) | 앱에 넣는 SDK (macOS·iOS, 외부 의존성 0개) | 골격 |
-| `Server` | Vapor 서버 | 1단계 |
+| [`Server`](Server) | Vapor 서버 (PostgreSQL) | 1단계: 수집·릴리스·요약 API 완료, 배포 전 |
 | `Apps/Dashboard` | iOS 대시보드 앱 (SwiftUI) | 3단계 |
 
 설계 결정과 이유는 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), 단계별 계획은 [docs/ROADMAP.md](docs/ROADMAP.md)에 있어요.
@@ -31,7 +31,21 @@ macOS 앱 6개(노티펫, 맥코디언, 베일, 잇다, 패드맥, 트랙패드�
 필요한 것: Xcode 27 이상 (iOS 대시보드), macOS 15 이상
 
 ```bash
-./scripts/test.sh        # SDK 테스트 + API 명세 검사
+./scripts/test.sh            # SDK 테스트 + API 명세 검사
+
+docker compose -f Server/compose.yaml up -d   # 로컬 PostgreSQL
+./scripts/test-server.sh     # 서버 테스트 + 생성 코드 검사
+./scripts/generate-server.sh # api/openapi.yaml을 고친 뒤 서버 코드 다시 만들기
+```
+
+### 서버 로컬 실행
+
+```bash
+cp Server/.env.example Server/.env   # ADMIN_TOKEN 채우기: openssl rand -hex 32
+cd Server
+swift run App migrate --yes
+swift run App register-app com.sonbumsu.padmac 패드맥   # 수집용 키를 출력
+swift run App serve                                     # http://localhost:8080
 ```
 
 > 이 저장소는 iCloud Drive 안에 있어서, SwiftPM 빌드 산출물(`.build`)이 동기화되지 않도록
