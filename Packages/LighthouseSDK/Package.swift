@@ -9,7 +9,8 @@ let package = Package(
         .library(name: "LighthouseSDK", targets: ["LighthouseSDK"]),
     ],
     targets: [
-        .target(name: "LighthouseSDK"),
+        // PrivacyInfo.xcprivacy: swiftc로 빌드하는 앱은 이 파일을 앱 번들의 Contents/Resources에 직접 복사한다.
+        .target(name: "LighthouseSDK", resources: [.copy("PrivacyInfo.xcprivacy")]),
         .testTarget(name: "LighthouseSDKTests", dependencies: ["LighthouseSDK"]),
     ]
 )
