@@ -21,7 +21,7 @@ macOS 앱 6개(노티펫, 맥코디언, 베일, 잇다, 패드맥, 트랙패드�
 |---|---|---|
 | [`api/openapi.yaml`](api/openapi.yaml) | 서버 API 명세. SDK·서버·대시보드가 모두 이 계약을 따라요 | 초안 |
 | [`Packages/LighthouseSDK`](Packages/LighthouseSDK) | 앱에 넣는 SDK (macOS·iOS, 외부 의존성 0개) | 2단계: 수집·대기열·크래시·새 버전 확인 완료, 앱 적용 전 |
-| [`Server`](Server) | Vapor 서버 (PostgreSQL) | 1단계: 수집·릴리스·요약 API 완료, 배포 전 |
+| [`Server`](Server) | Vapor 서버 (PostgreSQL) | 1단계: 수집·릴리스·요약 API 완료, 배포 준비 완료 ([docs/DEPLOY.md](docs/DEPLOY.md)) |
 | `Apps/Dashboard` | iOS 대시보드 앱 (SwiftUI) | 3단계 |
 
 SDK 사용법은 [Packages/LighthouseSDK/README.md](Packages/LighthouseSDK/README.md), 설계 결정과 이유는 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), 단계별 계획은 [docs/ROADMAP.md](docs/ROADMAP.md)에 있어요.

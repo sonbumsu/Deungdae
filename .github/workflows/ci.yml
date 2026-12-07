@@ -59,3 +59,41 @@ jobs:
         run: ./scripts/generate-server.sh --check
       - name: 테스트
         run: swift test --package-path Server --scratch-path "$LIGHTHOUSE_SCRATCH/Server"
+
+  image:
+    name: 서버 이미지 → GHCR → Render 배포
+    # main에 push되고 서버 테스트를 통과했을 때만. (Render 무료 서버는 메모리가 작아 Swift를 빌드할 수 없어서
+    # 여기서 이미지를 만들고 Render는 받아서 실행만 한다. docs/DEPLOY.md)
+    needs: server
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: Server
+          platforms: linux/amd64
+          push: true
+          tags: |
+            ghcr.io/sonbumsu/deungdae-server:latest
+            ghcr.io/sonbumsu/deungdae-server:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Render에 새 이미지로 배포
+        env:
+          RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$RENDER_DEPLOY_HOOK" ]; then
+            echo "RENDER_DEPLOY_HOOK 시크릿이 없어서 배포는 건너뛰어요 (docs/DEPLOY.md 5번)."
+          else
+            curl -fsS -X POST "$RENDER_DEPLOY_HOOK" > /dev/null && echo "Render 배포 요청 완료"
+          fi

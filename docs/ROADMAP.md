@@ -15,7 +15,7 @@
 - [x] 수집용 키·관리자 토큰 인증, 키별 요청 수 제한
 - [x] 서버 테스트 (Swift Testing + VaporTesting, 실제 PostgreSQL), CI
 - [x] Docker 이미지
-- [ ] 무료 호스팅에 배포
+- [ ] 무료 호스팅에 배포 (Render + Neon. 이미지 빌드·자동 배포 준비 완료, 계정 만들기 남음: docs/DEPLOY.md)
 
 ## 2단계. SDK MVP (2주)
 - [x] 실행 기록 묶어 보내기, 오프라인 대기열 (actor)

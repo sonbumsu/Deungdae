@@ -1,0 +1,21 @@
+# Render Blueprint: 대시보드 › New › Blueprint 에서 이 저장소를 고르면 아래대로 만들어진다 (docs/DEPLOY.md).
+# 이미지는 GitHub Actions가 만들어 GHCR에 올린다 (.github/workflows/ci.yml 의 image 작업).
+services:
+  - type: web
+    name: deungdae
+    runtime: image
+    image:
+      url: ghcr.io/sonbumsu/deungdae-server:latest
+    plan: free
+    region: singapore          # 한국에서 가장 가까운 지역. Neon도 같은 지역(AWS ap-southeast-1)으로
+    healthCheckPath: /health
+    autoDeploy: false          # 배포는 CI가 이미지를 올린 뒤 Deploy Hook으로
+    envVars:
+      - key: DATABASE_URL      # Neon 연결 주소 (?sslmode=require)
+        sync: false
+      - key: ADMIN_TOKEN       # openssl rand -hex 32
+        sync: false
+      - key: AUTO_MIGRATE
+        value: "true"
+      - key: INGEST_REQUESTS_PER_MINUTE
+        value: "120"
