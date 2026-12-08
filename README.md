@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/images/logo.png" width="320" alt="등대 로고: 초록 빛을 비추는 등대와 경고·차트 아이콘">
+</p>
+
 # 등대 (Lighthouse)
 
 내가 만든 맥 앱들의 **새 버전 알림 · 크래시 수집 · 익명 사용 통계**를 직접 운영하는 플랫폼이에요.
