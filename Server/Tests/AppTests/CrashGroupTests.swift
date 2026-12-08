@@ -213,6 +213,44 @@ extension ServerTests {
             #expect(frames[1] == DiagnosticFrame(binaryUUID: CrashGroups.v1, binaryName: "PadMac", offset: 0x2010))
         }
 
+        @Test("앱 실행 파일에 복사된 표준 라이브러리 코드는 건너뛰고 내 코드를 기준으로 묶는다")
+        func skipsSpecializedStandardLibrary() {
+            func frame(_ symbol: String?, app: Bool = true) -> ResolvedFrame {
+                ResolvedFrame(binary: app ? "PadMac" : "libswiftCore.dylib", offset: 0x10, symbol: symbol, isAppCode: app)
+            }
+            let range = CrashFingerprint.make(kind: "crash", frames: [
+                frame("specialized Array.remove(at:)"), frame("CartViewModel.removeItem(at:)"), frame("main"),
+            ])
+            #expect(range.title == "CartViewModel.removeItem(at:)")
+            #expect(range.fingerprint == "crash|PadMac|CartViewModel.removeItem(at:)")
+
+            let fatal = CrashFingerprint.make(kind: "crash", frames: [
+                frame("_assertionFailure(_:_:file:line:flags:)", app: false),
+                frame("generic specialization <Swift.Int> of Dictionary.subscript.getter"),
+                frame("fatalError(_:file:line:)"),
+                frame("SettingsLoader.loadTheme()"),
+            ])
+            #expect(fatal.title == "SettingsLoader.loadTheme()")
+
+            // 내 제네릭 타입의 특수화는 내 코드
+            #expect(CrashFingerprint.make(kind: "crash", frames: [frame("specialized LRUCache.insert(_:)")]).title
+                    == "specialized LRUCache.insert(_:)")
+            // 앱 프레임이 전부 표준 라이브러리면 맨 위
+            #expect(CrashFingerprint.make(kind: "crash", frames: [frame("specialized Array.subscript.getter")]).title
+                    == "specialized Array.subscript.getter")
+        }
+
+        @Test("표준 라이브러리 프레임 판별", arguments: [
+            ("specialized Array.remove(at:)", true), ("specialized Array<Int>.append(_:)", true),
+            ("specialized Collection.first.getter", true), ("fatalError(_:file:line:)", true),
+            ("generic specialization <Swift.String> of Dictionary.subscript.getter", true),
+            ("specialized ArrayBuilder.build()", false), ("CartViewModel.removeItem(at:)", false),
+            ("partial apply for closure #1 in AppDelegate.applicationDidFinishLaunching(_:)", false),
+        ])
+        func standardLibraryFrame(_ symbol: String, _ expected: Bool) {
+            #expect(StandardLibraryFrame.matches(symbol) == expected)
+        }
+
         @Test("콜스택이 없거나 깨졌으면 빈 목록, 지문은 unknown")
         func emptyStack() {
             #expect(CallStack.attributedFrames(diagnosticJSON: Data("{}".utf8)).isEmpty)
