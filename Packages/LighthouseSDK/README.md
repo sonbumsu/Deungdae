@@ -1,6 +1,6 @@
 # LighthouseSDK
 
-등대 서버로 **실행 기록 · 크래시(MetricKit) · 새 버전 확인**을 처리하는 SDK. macOS 13+ / iOS 16+, 외부 의존성 0개.
+등대 서버로 **실행 기록 · 크래시 · 새 버전 확인**을 처리하는 SDK. macOS 13+ / iOS 16+, 외부 의존성 0개.
 
 ## 넣는 법
 
@@ -37,16 +37,19 @@ Lighthouse.isCollectionEnabled = false   // 끄면 쌓인 기록과 설치 ID도
 | 언제 | 무엇을 |
 |---|---|
 | `start` | 실행 기록 하나를 대기열에 쓰고, 쌓인 기록·크래시를 보낸다 |
-| MetricKit이 진단을 줄 때 (보통 다음 실행, 최대 하루 늦게) | 크래시·멈춤 보고를 대기열에 쓰고 보낸다 |
+| `start` (macOS) | 지난 실행의 크래시 리포트(`~/Library/Logs/DiagnosticReports/*.ips`)를 읽어 보낸다. 60초 뒤 한 번 더 본다 |
+| MetricKit이 진단을 줄 때 (보통 다음 실행, 최대 하루 늦게) | 멈춤 보고를 보낸다 (iOS와 샌드박스 맥 앱은 크래시도) |
 | 보내기 실패 | 디스크에 남겨 두고 30초부터 두 배씩(최대 1시간) 기다렸다 다시 |
 
 대기열은 `~/Library/Application Support/<번들 ID>/Lighthouse/`에 있다. 설계 이유는 [docs/ARCHITECTURE.md](../../docs/ARCHITECTURE.md)의 D3·D5·D10.
 
 ## 보내는 정보
 
-익명 설치 ID(앱마다 따로 만드는 무작위 값), 앱 버전·빌드, OS 버전, 칩 종류, 실행 시각, MetricKit 진단(콜스택 주소).
+익명 설치 ID(앱마다 따로 만드는 무작위 값), 앱 버전·빌드, OS 버전, 칩 종류, 실행 시각, 크래시 콜스택(실행 파일 UUID와 주소, 예외 종류). 크래시 리포트의 다른 내용(기기 식별 키, 파일 경로, 다른 스레드)은 보내지 않는다.
 이름·이메일·화면·입력 내용은 보내지 않는다. 앱 Info.plist나 App Store 개인정보 항목은 `PrivacyInfo.xcprivacy`를 참고.
 
-## MetricKit 시험
+## 크래시 시험
+
+`Apps/CrashDemo`(등대 데모)로 실제 크래시를 내 볼 수 있다 (macOS).
 
 개발 중에는 Xcode에서 앱을 실행하고 *Debug › Simulate MetricKit Payloads*로 가짜 진단을 받아 볼 수 있다.

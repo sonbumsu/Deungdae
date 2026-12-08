@@ -6,6 +6,7 @@
 <p>
   <img src="docs/images/dashboard-apps.png" width="260" alt="대시보드 앱 목록: 앱 6개와 최근 24시간 크래시 수">
   <img src="docs/images/dashboard-app-detail.png" width="260" alt="앱 상세 (다크 모드): 활성 설치, 크래시 없는 설치 비율, 하루 활성 설치 차트, 버전·macOS 분포">
+  <img src="docs/images/dashboard-crash-detail.png" width="260" alt="크래시 상세: 데모 앱의 CartViewModel.removeItem(at:) 크래시, 함수 이름이 붙은 호출 스택">
 </p>
 
 ## 왜 만들었나
@@ -45,7 +46,7 @@ flowchart LR
 
 | 부분 | 하는 일 |
 |---|---|
-| [**SDK**](Packages/LighthouseSDK) | 앱이 켜질 때 `Lighthouse.start(...)` 한 줄. 실행 기록을 모아 보내고, MetricKit이 넘겨 준 크래시·멈춤을 보내고, 새 버전이 있는지 알려 줘요. 오프라인이어도 디스크에 두었다가 다음에 보내요. |
+| [**SDK**](Packages/LighthouseSDK) | 앱이 켜질 때 `Lighthouse.start(...)` 한 줄. 실행 기록을 모아 보내고, 지난 실행의 크래시·멈춤을 보내고, 새 버전이 있는지 알려 줘요. 오프라인이어도 디스크에 두었다가 다음에 보내요. |
 | [**서버**](Server) | 수집 API, 앱별 사용 요약(버전·OS·칩 분포, 크래시 없는 설치 비율), 릴리스 관리. 크래시가 오면 올려 둔 함수 목록으로 이름을 붙이고 같은 크래시끼리 묶어요. |
 | [**릴리스 자동화**](docs/RELEASE.md) | 앱 저장소에 `v0.2.0` 태그를 push하면 재사용 워크플로가 빌드 → GitHub 릴리스 → 심볼 업로드 → 서버에 새 버전 등록까지 해요. 그러면 SDK가 사용자에게 업데이트를 알려요. |
 | [**iOS 대시보드**](Apps/Dashboard) | 앱 목록 → 사용 통계 차트 → 크래시 묶음 → 호출 스택. 오프라인에서도 마지막으로 받은 화면을 보여 주고, 홈 화면 위젯에 최근 24시간 크래시 수를 띄워요. |
@@ -56,7 +57,7 @@ flowchart LR
 
 - **명세를 먼저 쓰고 모두 그 계약을 따라요 (D1·D8).** 서버와 대시보드는 `api/openapi.yaml`에서 Swift OpenAPI Generator로 코드를 만들어서, 요청·응답이 어긋나면 컴파일 단계에서 드러나요. CI가 생성 코드와 명세가 같은지도 확인해요.
 - **SDK는 외부 의존성 0개 (D2).** 앱들이 SwiftPM 없이 `swiftc`에 파일을 넘겨 빌드하므로, SDK도 폴더째 넘기면 빌드되도록 했어요. 대신 SDK 테스트가 명세의 예시 JSON을 그대로 디코딩해서 계약을 지키는지 확인해요.
-- **크래시는 시그널 핸들러 대신 MetricKit (D3).** 시그널 핸들러는 안전하게 만들기 어렵고 다른 도구와 충돌해요. MetricKit은 OS가 모아서 다음 실행 때 넘겨 줘요 (최대 하루 늦는 대신 안전해요).
+- **크래시는 시그널 핸들러 대신 OS가 남긴 기록에서 (D3).** 시그널 핸들러는 안전하게 만들기 어렵고 다른 도구와 충돌해요. 처음엔 MetricKit만 썼는데, 맥에서 실제로 크래시를 내 보니 진단이 오지 않았어요. 그래서 macOS에서는 OS가 항상 남기는 크래시 리포트(.ips)를 다음 실행 때 읽어 MetricKit과 같은 모양으로 바꿔 보내요. 서버는 고치지 않았어요.
 - **먼저 디스크에 쓰고, actor 하나가 보내요 (D10).** 보내는 도중 앱이 꺼져도 잃지 않아요. 보낸 뒤 **보낸 id만** 지워서, actor 재진입 중에 새로 쌓인 기록을 덮어쓰지 않아요. 서버는 같은 id를 한 번만 저장해서 여러 번 보내도 안전해요.
 - **dSYM 대신 실행 파일의 함수 목록 (D4·D11).** 앱들은 dSYM 없이 빌드되고 무료 서버에는 디스크가 없어요. 그래서 릴리스 때 `nm`으로 함수 목록을 뽑아 올리고, 서버가 "이 위치 이하에서 가장 가까운 함수"로 이름을 붙여요. 묶는 기준은 **앱 코드의 맨 위 함수 이름**이라 버전이 바뀌어 주소가 달라져도 같은 크래시로 묶여요.
 - **대시보드는 캐시 먼저 (D12).** 응답을 SwiftData에 그대로 넣어 두고 먼저 보여 준 뒤 새로 받아요. 실패하면 이전 화면에 "오프라인 · n분 전"을 띄워요.
@@ -67,11 +68,12 @@ flowchart LR
 | 항목 | 값 |
 |---|---|
 | SDK가 앱 실행에 더하는 메인 스레드 시간 | 중앙값 **0.11 ms** (최소 0.10 · 최대 0.24, 20회, M 시리즈 맥, `scripts/measure-start.sh`) |
-| SDK 크기 | Swift 파일 9개, 약 1,000줄, 외부 의존성 0개 |
+| SDK 크기 | Swift 파일 10개, 약 1,200줄, 외부 의존성 0개 |
 | 적용한 앱 | 6개 (모두 태그 하나로 0.2.0 릴리스) |
-| 테스트 (Swift Testing) | SDK 36개 · 서버 34개 (실제 PostgreSQL) · 대시보드 13개 |
+| 테스트 (Swift Testing) | SDK 42개 · 서버 34개 (실제 PostgreSQL) · 대시보드 13개 |
 | API | 작업 10개 (수집 2 · 새 버전 1 · 관리 6 · 상태 확인 1) |
 | 심볼 파일 | 앱 하나·아키텍처 하나에 함수 600~3,400개, 40~300 KB |
+| 크래시 → 대시보드 | 다시 켠 뒤 수 초 안에 서버에서 함수 이름으로 묶임 (데모 앱으로 확인) |
 | 운영 비용 | 0원 (Render 무료 + Neon 무료 + GitHub Actions) |
 
 ## 기술
@@ -90,6 +92,7 @@ flowchart LR
 | [`Packages/LighthouseSDK`](Packages/LighthouseSDK) | 앱에 넣는 SDK (macOS·iOS) | 앱 6개에 적용 |
 | [`Server`](Server) | Vapor 서버 | Render + Neon에 배포 ([docs/DEPLOY.md](docs/DEPLOY.md)) |
 | [`Apps/Dashboard`](Apps/Dashboard) | iOS 대시보드 앱 + 위젯 | 시뮬레이터에서 동작 (실기기는 서명 필요) |
+| [`Apps/CrashDemo`](Apps/CrashDemo) | 일부러 크래시를 내는 데모 맥 앱 | 데모 영상용 |
 | [`scripts`](scripts) | 테스트·코드 생성·릴리스 스크립트 | |
 | [`docs`](docs) | 설계, 배포, 릴리스, 로드맵 | |
 

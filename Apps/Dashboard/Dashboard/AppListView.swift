@@ -47,10 +47,16 @@ struct AppListView: View {
             .task {
                 await model.refresh()
                 #if DEBUG
-                // 시뮬레이터 확인용: SIMCTL_CHILD_LIGHTHOUSE_OPEN_APP=<bundleID> (디버그 빌드에서만)
-                if let bundleID = ProcessInfo.processInfo.environment["LIGHTHOUSE_OPEN_APP"],
+                // 시뮬레이터 확인용 (디버그 빌드에서만):
+                //   SIMCTL_CHILD_LIGHTHOUSE_OPEN_APP=<bundleID>  [SIMCTL_CHILD_LIGHTHOUSE_OPEN_GROUP=<묶음 id>|<제목>]
+                let environment = ProcessInfo.processInfo.environment
+                if let bundleID = environment["LIGHTHOUSE_OPEN_APP"],
                    let app = model.apps.value?.first(where: { $0.bundleID == bundleID }) {
                     path = [.app(app)]
+                    if let group = environment["LIGHTHOUSE_OPEN_GROUP"]?.split(separator: "|", maxSplits: 1),
+                       group.count == 2 {
+                        path.append(.crashGroup(id: String(group[0]), title: String(group[1])))
+                    }
                 }
                 #endif
             }

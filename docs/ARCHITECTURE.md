@@ -21,10 +21,16 @@
 - SwiftPM 패키지로도 제공한다 (새 앱·iOS 대시보드용).
 - 같은 이유로 매크로·리소스 번들을 쓰지 않는다.
 
-### D3. 크래시는 MetricKit으로 받는다
-- 직접 시그널 핸들러를 다는 방식은 안전하게 만들기 어렵고(시그널 핸들러 안에서 쓸 수 있는 함수가 매우 제한됨) 다른 크래시 도구와 충돌한다.
-- MetricKit(`MXCrashDiagnostic`, `MXHangDiagnostic`)은 OS가 수집해 다음 실행 때 앱에 넘겨 준다. iOS 14+, macOS 12+.
-- 단점: 최대 하루 늦게 온다. 개발 중에는 Xcode의 *Debug › Simulate MetricKit Payloads*로 시험한다.
+### D3. 크래시는 OS가 남긴 기록에서 받는다 (시그널 핸들러 없이)
+- 직접 시그널 핸들러를 다는 방식은 안전하게 만들기 어렵고(시그널 핸들러 안에서 쓸 수 있는 함수가 매우 제한됨) 다른 크래시 도구와 충돌한다. 그래서 OS가 이미 남긴 기록을 다음 실행 때 읽는다.
+- **iOS**: MetricKit(`MXCrashDiagnostic`, `MXHangDiagnostic`). OS가 수집해 다음 실행 때(최대 하루 늦게) 넘겨 준다.
+- **macOS 크래시**: OS의 크래시 리포트(`~/Library/Logs/DiagnosticReports/<실행 파일>-<시각>.ips`)를 다음 실행 때 읽는다 (`CrashLogSource`).
+  - 처음에는 macOS도 MetricKit만 썼지만, 데모 앱(임시 서명)에서 크래시를 내고 여러 번 다시 켜도 진단이 오지 않았다 (`pastDiagnosticPayloads` 0개). 크래시 리포트는 항상 바로 남는다.
+  - 서버를 바꾸지 않도록 MetricKit과 같은 모양의 JSON으로 바꿔 보낸다: 크래시 난 스레드의 프레임마다 `binaryUUID` · `binaryName` · `offsetIntoBinaryTextSegment`(= .ips의 `imageOffset`, 둘 다 `__TEXT` 시작에서의 거리). 예외·시그널 이름은 숫자로 바꾼다.
+  - 보고 id는 리포트의 `incident_id`. 같은 파일을 다시 읽어도 서버가 한 번만 센다. 마지막으로 훑은 파일의 수정 시각(cursor)을 저장해 다시 읽지 않는다. 처음에는 최근 7일까지만, 한 번에 10개까지.
+  - 같은 크래시를 두 번 세지 않도록, 리포트를 읽는 동안에는 MetricKit의 크래시는 버리고 멈춤(hang)만 받는다. 샌드박스 앱처럼 리포트 폴더를 읽을 수 없으면 크래시도 MetricKit에서 받는다.
+  - 수집을 꺼 둔 동안의 리포트는 cursor만 넘기고 보내지 않는다.
+  - 다시 켠 직후에는 OS가 이전 크래시의 리포트를 아직 쓰는 중일 수 있어 60초 뒤 한 번 더 본다.
 
 ### D4. 크래시 묶기는 서버에서, 심볼 처리 후에
 - MetricKit 콜스택은 바이너리 UUID와 위치(`offsetIntoBinaryTextSegment`)다. CI가 올린 함수 목록으로 서버가 함수 이름을 붙인 뒤, **앱 코드의 맨 위 프레임**을 기준으로 같은 크래시끼리 묶는다 (D11).

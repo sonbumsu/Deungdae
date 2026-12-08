@@ -5,6 +5,8 @@ options:
   deploymentTarget:
     iOS: "18.0"
   createIntermediateGroups: true
+  # 날짜("2분 전")·숫자를 한국어로. 화면 문구가 한국어뿐이라 기본 언어도 한국어.
+  developmentLanguage: ko
 settings:
   base:
     SWIFT_VERSION: "6.0"
@@ -36,6 +38,7 @@ targets:
       path: Dashboard/Info.plist
       properties:
         CFBundleDisplayName: 등대
+        CFBundleDevelopmentRegion: ko
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
@@ -65,6 +68,7 @@ targets:
       path: Widget/Info.plist
       properties:
         CFBundleDisplayName: 등대 위젯
+        CFBundleDevelopmentRegion: ko
         LighthouseKeychainGroup: "$(AppIdentifierPrefix)com.sonbumsu.lighthouse"
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension

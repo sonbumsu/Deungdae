@@ -33,7 +33,12 @@ struct CrashGroupView: View {
             Text(group.title)
                 .font(.title3.monospaced().weight(.semibold))
                 .textSelection(.enabled)
-            LabeledContent("종류") { Label(group.kind.label, systemImage: group.kind.symbol) }
+            LabeledContent("종류") {
+                HStack(spacing: 4) {
+                    Image(systemName: group.kind.symbol).foregroundStyle(group.kind == .crash ? .red : .orange)
+                    Text(group.kind.label)
+                }
+            }
             LabeledContent("상태", value: group.status.label)
             LabeledContent("횟수", value: "\(group.occurrences)회")
             LabeledContent("영향받은 설치", value: "\(group.affectedInstalls)")

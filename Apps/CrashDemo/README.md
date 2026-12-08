@@ -19,8 +19,9 @@ LIGHTHOUSE_SERVER=https://deungdae-server-latest.onrender.com LIGHTHOUSE_ADMIN_T
   scripts/release/upload-symbols.sh $C/info.json          # 함수 목록 올리기 (빌드할 때마다)
 ditto "$C/등대 데모.app" "/Applications/등대 데모.app"
 open "/Applications/등대 데모.app"                          # 버튼 누르기 (또는 --args --crash cart|theme|hang)
-open "/Applications/등대 데모.app"                          # 다시 켜면 MetricKit이 진단을 넘겨 줌
+open "/Applications/등대 데모.app"                          # 다시 켜면 크래시 리포트를 읽어 서버로 보냄
 ```
 
 - 다시 빌드하면 실행 파일 UUID가 바뀌므로 함수 목록을 다시 올려야 이름이 붙어요.
-- MetricKit이 진단을 넘겨 주는 때는 macOS가 정해요. 바로 오지 않을 수 있어요 (최대 하루, D3). 화면 아래의 "macOS가 넘겨 준 진단" 숫자로 확인할 수 있어요.
+- 크래시는 다시 켤 때 SDK가 macOS 크래시 리포트(.ips)를 읽어 보내요 (D3). 보통 몇 초 안에 대시보드에 나와요.
+- 화면 아래 "macOS가 넘겨 준 진단"은 MetricKit이 넘겨 준 개수예요 (멈춤 확인용). macOS에서는 크래시 진단이 잘 오지 않아서 크래시는 리포트로 받아요.
