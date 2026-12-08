@@ -12,6 +12,8 @@ extension LighthouseAPI {
                 (SELECT count(DISTINCT e.install_id) FROM events e
                   WHERE e.app_id = a.id AND e.occurred_at >= \(bind: now.addingTimeInterval(-30 * 86_400))) AS active_installs,
                 (SELECT count(*) FROM crash_reports c
+                  WHERE c.app_id = a.id AND c.occurred_at >= \(bind: now.addingTimeInterval(-86_400))) AS crashes_24h,
+                (SELECT count(*) FROM crash_reports c
                   WHERE c.app_id = a.id AND c.occurred_at >= \(bind: now.addingTimeInterval(-7 * 86_400))) AS crashes
             FROM apps a
             ORDER BY a.name
@@ -30,6 +32,7 @@ extension LighthouseAPI {
                 name: try row.decode(column: "name", as: String.self),
                 latestVersion: latestByApp[id],
                 activeInstalls30d: try row.decode(column: "active_installs", as: Int.self),
+                crashesLast24h: try row.decode(column: "crashes_24h", as: Int.self),
                 crashesLast7d: try row.decode(column: "crashes", as: Int.self)
             )
         }

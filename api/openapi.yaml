@@ -481,7 +481,7 @@ components:
 
     AppOverview:
       type: object
-      required: [bundleID, name, activeInstalls30d, crashesLast7d]
+      required: [bundleID, name, activeInstalls30d, crashesLast24h, crashesLast7d]
       properties:
         bundleID:
           type: string
@@ -492,6 +492,10 @@ components:
         activeInstalls30d:
           type: integer
           minimum: 0
+        crashesLast24h:
+          type: integer
+          minimum: 0
+          description: 최근 24시간 크래시 보고 수 (멈춤 포함). 대시보드 위젯이 쓴다.
         crashesLast7d:
           type: integer
           minimum: 0

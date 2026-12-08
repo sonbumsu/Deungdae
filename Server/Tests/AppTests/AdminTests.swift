@@ -35,7 +35,7 @@ extension ServerTests {
             _ = try await ServerTests.Releases.register(app, ServerTests.Releases.release("0.9.0"))
         }
 
-        @Test("앱 목록: 30일 활성 설치, 7일 크래시, 최신 버전")
+        @Test("앱 목록: 30일 활성 설치, 24시간·7일 크래시, 최신 버전")
         func listApps() async throws {
             try await withServer { app in
                 try await Self.seed(app)
@@ -47,11 +47,13 @@ extension ServerTests {
                 let padmac = try #require(apps.first { $0.bundleID == "com.sonbumsu.padmac" })
                 #expect(padmac.activeInstalls30d == 3)
                 #expect(padmac.crashesLast7d == 2) // 크래시 + 멈춤
+                #expect(padmac.crashesLast24h == 2)
                 #expect(padmac.latestVersion == "0.10.0")
 
                 let veil = try #require(apps.first { $0.bundleID == "com.sonbumsu.veil" })
                 #expect(veil.activeInstalls30d == 0)
                 #expect(veil.latestVersion == nil)
+                #expect(veil.crashesLast24h == 0)
             }
         }
 

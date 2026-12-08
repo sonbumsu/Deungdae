@@ -304,6 +304,10 @@ extension Components {
             internal var latestVersion: Swift.String?
             /// - Remark: Generated from `#/components/schemas/AppOverview/activeInstalls30d`.
             internal var activeInstalls30d: Swift.Int
+            /// 최근 24시간 크래시 보고 수 (멈춤 포함). 대시보드 위젯이 쓴다.
+            ///
+            /// - Remark: Generated from `#/components/schemas/AppOverview/crashesLast24h`.
+            internal var crashesLast24h: Swift.Int
             /// - Remark: Generated from `#/components/schemas/AppOverview/crashesLast7d`.
             internal var crashesLast7d: Swift.Int
             /// Creates a new `AppOverview`.
@@ -313,18 +317,21 @@ extension Components {
             ///   - name:
             ///   - latestVersion:
             ///   - activeInstalls30d:
+            ///   - crashesLast24h: 최근 24시간 크래시 보고 수 (멈춤 포함). 대시보드 위젯이 쓴다.
             ///   - crashesLast7d:
             internal init(
                 bundleID: Swift.String,
                 name: Swift.String,
                 latestVersion: Swift.String? = nil,
                 activeInstalls30d: Swift.Int,
+                crashesLast24h: Swift.Int,
                 crashesLast7d: Swift.Int
             ) {
                 self.bundleID = bundleID
                 self.name = name
                 self.latestVersion = latestVersion
                 self.activeInstalls30d = activeInstalls30d
+                self.crashesLast24h = crashesLast24h
                 self.crashesLast7d = crashesLast7d
             }
             internal enum CodingKeys: String, CodingKey {
@@ -332,6 +339,7 @@ extension Components {
                 case name
                 case latestVersion
                 case activeInstalls30d
+                case crashesLast24h
                 case crashesLast7d
             }
         }
