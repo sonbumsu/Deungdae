@@ -56,6 +56,13 @@ openssl rand -hex 32
 
 이제 main에 push하면 테스트 → 이미지 빌드 → Render 배포까지 자동으로 된다.
 
+이미지 빌드·배포(7~10분)는 서버에 영향 있는 변경이 있을 때만 한다: `Server/`, `api/`, `.github/workflows/ci.yml`.
+문서·SDK만 바꾼 push는 테스트만 돌고 끝난다. 그 밖에:
+
+- **다시 배포하기**: Actions › CI › **Run workflow** (배포가 실패했을 때, Render 설정을 바꾼 뒤 등)
+- **주간 재배포**: 매주 월요일 03:00(KST)에 서버 코드가 그대로여도 이미지를 다시 만들어 Ubuntu·Swift 보안 패치를 받는다
+- 비교할 이전 커밋이 없는 push(새 브랜치, 강제 push)는 건너뛰지 않고 빌드한다
+
 ## 6. 앱 등록하기 (맥에서)
 
 Render 무료 플랜에는 서버 셸이 없으므로, 맥에서 Neon DB에 직접 붙어서 등록한다.

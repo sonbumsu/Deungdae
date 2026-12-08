@@ -4,8 +4,43 @@ on:
   push:
     branches: [main]
   pull_request:
+  # 수동 실행: 서버를 다시 배포하고 싶을 때 (배포가 실패했을 때 등)
+  workflow_dispatch:
+  # 일주일에 한 번 (월요일 03:00 KST): 서버 코드가 그대로여도 이미지 바탕(Ubuntu·Swift)의 보안 패치를 받는다
+  schedule:
+    - cron: "0 18 * * 0"
 
 jobs:
+  changes:
+    name: 서버가 바뀌었는지
+    runs-on: ubuntu-latest
+    outputs:
+      server: ${{ steps.diff.outputs.server }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - id: diff
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          # 서버 이미지에 영향을 주는 곳: 서버 코드·Dockerfile·의존성, API 명세, 이 워크플로
+          PATTERN='^(Server/|api/|\.github/workflows/ci\.yml$)'
+          if [ "$EVENT" != push ]; then
+            server=true; why="push가 아님 ($EVENT)"
+          elif [ -z "$BEFORE" ] || [ "$BEFORE" = 0000000000000000000000000000000000000000 ] \
+               || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            # 새 브랜치·강제 push 등 비교할 이전 커밋이 없으면, 건너뛰지 않고 빌드한다
+            server=true; why="비교할 이전 커밋이 없음"
+          elif git diff --name-only "$BEFORE" "$GITHUB_SHA" | grep -qE "$PATTERN"; then
+            server=true; why="바뀐 파일: $(git diff --name-only "$BEFORE" "$GITHUB_SHA" | grep -E "$PATTERN" | head -5 | tr '\n' ' ')"
+          else
+            server=false; why="서버에 영향 없는 변경만 있음"
+          fi
+          echo "server=$server" >> "$GITHUB_OUTPUT"
+          echo "서버 이미지 빌드: $server ($why)"
+
   spec:
     name: API 명세 검사
     runs-on: ubuntu-latest
@@ -18,6 +53,7 @@ jobs:
 
   sdk:
     name: SDK 테스트·빌드
+    if: github.event_name != 'schedule'   # 주간 실행은 서버 이미지만
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v5
@@ -62,10 +98,10 @@ jobs:
 
   image:
     name: 서버 이미지 → GHCR → Render 배포
-    # main에 push되고 서버 테스트를 통과했을 때만. (Render 무료 서버는 메모리가 작아 Swift를 빌드할 수 없어서
-    # 여기서 이미지를 만들고 Render는 받아서 실행만 한다. docs/DEPLOY.md)
-    needs: server
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    # main에서, 서버 테스트를 통과하고 서버에 영향 있는 변경이 있을 때만 (수동·주간 실행은 항상).
+    # Render 무료 서버는 메모리가 작아 Swift를 빌드할 수 없어서 여기서 이미지를 만들고 Render는 받아서 실행만 한다. docs/DEPLOY.md
+    needs: [server, changes]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.changes.outputs.server == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
