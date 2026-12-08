@@ -57,12 +57,19 @@ jobs:
             echo "태그가 아니라서 빌드와 검사만 해요 (dry run)."
           fi
 
+      - name: 가장 새 Xcode 고르기
+        # 러너의 기본 Xcode는 오래된 경우가 있다 (macos-15-intel은 16.4 → macOS 26 SDK 없음).
+        # 설치된 정식 버전(베타·RC 제외) 중 가장 새 것을 쓴다.
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_*.app 2>/dev/null | grep -viE 'beta|rc|release_candidate' | sort -V | tail -1)
+          if [ -n "$XCODE" ]; then sudo xcode-select -s "$XCODE/Contents/Developer"; fi
+          xcodebuild -version
+          xcrun --show-sdk-version
+
       - name: 빌드
         env:
           BUILD: ${{ inputs.build }}
-        run: |
-          xcodebuild -version
-          bash -c "$BUILD"
+        run: bash -c "$BUILD"
 
       - name: 배포 파일 찾기 · 앱 정보 읽기
         env:
