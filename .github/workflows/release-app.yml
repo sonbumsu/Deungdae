@@ -19,6 +19,11 @@ on:
         required: false
         type: string
         default: https://deungdae-server-latest.onrender.com
+      runner:
+        description: "빌드할 러너. Apple 실리콘(macos-latest)은 대기가 길어 15분 안에 러너를 못 받고 취소되는 일이 잦아서, 기본은 Intel. 빌드 스크립트가 arm64·x86_64를 둘 다 만들므로 결과물은 같다."
+        required: false
+        type: string
+        default: macos-15-intel
     secrets:
       lighthouse-admin-token:
         description: "등대 관리자 토큰 (태그 릴리스에서만 필요)"
@@ -27,7 +32,7 @@ on:
 jobs:
   release:
     name: 빌드 · 릴리스 · 서버 등록
-    runs-on: macos-latest
+    runs-on: ${{ inputs.runner }}
     permissions:
       contents: write
     env:

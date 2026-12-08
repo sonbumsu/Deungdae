@@ -68,6 +68,7 @@ git tag v0.2.0 && git push origin v0.2.0
        with:
          build: ./build.sh release          # 배포 파일을 만드는 명령
          asset: dist/MyApp-*.zip            # 만들어진 zip 또는 dmg
+         # runner: macos-latest             # 기본은 Intel(macos-15-intel). 빌드는 arm64·x86_64 둘 다 만들어야 한다
        secrets:
          lighthouse-admin-token: ${{ secrets.LIGHTHOUSE_ADMIN_TOKEN }}
    ```
@@ -75,6 +76,10 @@ git tag v0.2.0 && git push origin v0.2.0
    ```bash
    sed -n 's/^ADMIN_TOKEN=//p' Server/.env | gh secret set LIGHTHOUSE_ADMIN_TOKEN --repo sonbumsu/<앱 저장소>
    ```
+
+> 러너: Apple 실리콘 러너(`macos-latest`)는 대기가 길어, 15분 안에 러너를 받지 못하고 취소되는 일이 잦았다 (0.2.1 릴리스 때 6개 중 5개).
+> 그래서 기본을 Intel(`macos-15-intel`)로 바꿨다. 빌드 스크립트가 두 칩용을 모두 만들므로 결과물은 같다.
+> 취소된 실행은 `gh run rerun <id>`로 다시 돌리면 된다 (이미 만든 릴리스는 파일만 바꾸고, 서버 등록은 409를 성공으로 본다).
 
 ## 직접 등록하기
 
