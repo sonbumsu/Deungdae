@@ -34,7 +34,7 @@
 - [ ] Swift Testing으로 화면 상태·네트워크 계층 테스트
 
 ## 4단계. 자동화와 심볼 처리 (2주)
-- [ ] 태그 push → Universal 빌드 → GitHub 릴리스 → 서버 등록
+- [x] 태그 push → Universal 빌드 → GitHub 릴리스 → 서버 등록 (재사용 워크플로, docs/RELEASE.md)
 - [ ] dSYM 업로드, 서버에서 심볼 처리 후 크래시 묶기
 
 ## 5단계. 마무리 (1~2주)

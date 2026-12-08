@@ -1,0 +1,121 @@
+# 앱 저장소들이 불러 쓰는 릴리스 워크플로 (docs/RELEASE.md).
+# 태그(v1.2.3) push → 유니버설 빌드 → GitHub 릴리스 → 등대 서버에 새 버전 등록.
+# 태그 없이(workflow_dispatch) 부르면 빌드와 검사만 한다 (dry run).
+name: Release app
+
+on:
+  workflow_call:
+    inputs:
+      build:
+        description: "배포 파일을 만드는 명령 (예: ./build.sh release). VERSION 환경 변수로 태그의 버전을 넘긴다."
+        required: true
+        type: string
+      asset:
+        description: "만들어진 배포 파일 경로 (zip 또는 dmg, 글롭 가능. 예: dist/MyApp-*.zip)"
+        required: true
+        type: string
+      server:
+        description: "등대 서버 주소"
+        required: false
+        type: string
+        default: https://deungdae-server-latest.onrender.com
+    secrets:
+      lighthouse-admin-token:
+        description: "등대 관리자 토큰 (태그 릴리스에서만 필요)"
+        required: false
+
+jobs:
+  release:
+    name: 빌드 · 릴리스 · 서버 등록
+    runs-on: macos-latest
+    permissions:
+      contents: write
+    env:
+      IS_TAG: ${{ startsWith(github.ref, 'refs/tags/v') }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0   # 직전 태그 이후 커밋으로 릴리스 노트를 만든다
+
+      - name: 등대 스크립트 받기
+        uses: actions/checkout@v5
+        with:
+          repository: sonbumsu/Deungdae
+          path: .lighthouse
+
+      - name: 버전 정하기
+        run: |
+          if [ "$IS_TAG" = true ]; then
+            echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+            echo "태그 릴리스: $GITHUB_REF_NAME"
+          else
+            echo "태그가 아니라서 빌드와 검사만 해요 (dry run)."
+          fi
+
+      - name: 빌드
+        env:
+          BUILD: ${{ inputs.build }}
+        run: |
+          xcodebuild -version
+          bash -c "$BUILD"
+
+      - name: 배포 파일 찾기 · 앱 정보 읽기
+        env:
+          ASSET_PATTERN: ${{ inputs.asset }}
+        run: |
+          shopt -s nullglob
+          files=( ${ASSET_PATTERN/#\~/$HOME} )
+          if [ ${#files[@]} -ne 1 ]; then
+            echo "배포 파일을 하나만 찾아야 하는데 ${#files[@]}개를 찾았어요: $ASSET_PATTERN ${files[*]}" >&2
+            exit 1
+          fi
+          echo "ASSET=${files[0]}" >> "$GITHUB_ENV"
+          .lighthouse/scripts/release/inspect-app.sh "${files[0]}" "$RUNNER_TEMP/inspect" | tee "$RUNNER_TEMP/app.json"
+
+      - name: 태그와 앱 버전이 같은지
+        if: env.IS_TAG == 'true'
+        run: |
+          APP_VERSION="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["version"])' "$RUNNER_TEMP/app.json")"
+          if [ "$APP_VERSION" != "$VERSION" ]; then
+            echo "태그는 $VERSION인데 앱 버전(CFBundleShortVersionString)은 $APP_VERSION이에요. 앱 버전을 먼저 올려 주세요." >&2
+            exit 1
+          fi
+
+      - name: GitHub 릴리스 만들기
+        if: env.IS_TAG == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # 릴리스 노트: 직전 태그 이후 커밋 제목 (앱의 업데이트 알림창에도 그대로 보인다)
+          PREV="$(git describe --tags --abbrev=0 "$GITHUB_REF_NAME^" 2>/dev/null || true)"
+          git log ${PREV:+"$PREV.."}"$GITHUB_REF_NAME" --no-merges --format='- %s' > "$RUNNER_TEMP/notes.md"
+          cat "$RUNNER_TEMP/notes.md"
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "$ASSET" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" "$ASSET" --title "$GITHUB_REF_NAME" \
+              --notes-file "$RUNNER_TEMP/notes.md" --verify-tag
+          fi
+          NAME="$(basename "$ASSET")"
+          ENCODED="$(python3 -c 'import sys, urllib.parse; print(urllib.parse.quote(sys.argv[1]))' "$NAME")"
+          echo "DOWNLOAD_URL=https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/$ENCODED" >> "$GITHUB_ENV"
+
+      - name: 등대 서버에 등록
+        if: env.IS_TAG == 'true'
+        env:
+          LIGHTHOUSE_SERVER: ${{ inputs.server }}
+          LIGHTHOUSE_ADMIN_TOKEN: ${{ secrets.lighthouse-admin-token }}
+        run: |
+          if [ -z "$LIGHTHOUSE_ADMIN_TOKEN" ]; then
+            echo "LIGHTHOUSE_ADMIN_TOKEN 시크릿이 없어요 (docs/RELEASE.md)." >&2
+            exit 1
+          fi
+          .lighthouse/scripts/release/register-release.sh "$RUNNER_TEMP/app.json" "$DOWNLOAD_URL" "$ASSET" "$RUNNER_TEMP/notes.md"
+
+      - name: dry run 결과물
+        if: env.IS_TAG != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: dry-run
+          path: ${{ env.ASSET }}
+          retention-days: 3
