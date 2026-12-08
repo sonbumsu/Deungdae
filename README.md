@@ -22,7 +22,7 @@ macOS 앱 6개(노티펫, 맥코디언, 베일, 잇다, 패드맥, 트랙패드�
 | [`api/openapi.yaml`](api/openapi.yaml) | 서버 API 명세. SDK·서버·대시보드가 모두 이 계약을 따라요 | 초안 |
 | [`Packages/LighthouseSDK`](Packages/LighthouseSDK) | 앱에 넣는 SDK (macOS·iOS, 외부 의존성 0개) | 2단계 완료: 앱 6개 모두 적용 |
 | [`Server`](Server) | Vapor 서버 (PostgreSQL) | 1단계 완료: Render + Neon에 배포됨 ([docs/DEPLOY.md](docs/DEPLOY.md)) |
-| `Apps/Dashboard` | iOS 대시보드 앱 (SwiftUI) | 3단계 |
+| [`Apps/Dashboard`](Apps/Dashboard) | iOS 대시보드 앱 (SwiftUI + 위젯) | 3단계 완료: 시뮬레이터에서 동작 |
 
 SDK 사용법은 [Packages/LighthouseSDK/README.md](Packages/LighthouseSDK/README.md), 설계 결정과 이유는 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), 단계별 계획은 [docs/ROADMAP.md](docs/ROADMAP.md)에 있어요.
 
@@ -37,6 +37,9 @@ SDK 사용법은 [Packages/LighthouseSDK/README.md](Packages/LighthouseSDK/READM
 docker compose -f Server/compose.yaml up -d   # 로컬 PostgreSQL
 ./scripts/test-server.sh     # 서버 테스트 + 생성 코드 검사
 ./scripts/generate-server.sh # api/openapi.yaml을 고친 뒤 서버 코드 다시 만들기
+
+./scripts/test-dashboard.sh  # 대시보드 테스트 + 앱·위젯 빌드 (brew install xcodegen)
+./scripts/generate-dashboard-client.sh  # 명세를 고친 뒤 대시보드 클라이언트 다시 만들기
 ```
 
 ### 서버 로컬 실행

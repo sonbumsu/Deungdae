@@ -62,6 +62,19 @@ jobs:
         env:
           LIGHTHOUSE_SCRATCH: ${{ runner.temp }}/lighthouse
 
+  dashboard:
+    name: iOS 대시보드 테스트·빌드
+    if: github.event_name != 'schedule'
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: xcodegen
+        run: brew install xcodegen
+      - name: DashboardCore 테스트 + 앱·위젯 빌드
+        run: ./scripts/test-dashboard.sh
+        env:
+          LIGHTHOUSE_SCRATCH: ${{ runner.temp }}/lighthouse
+
   server:
     name: 서버 테스트
     runs-on: ubuntu-latest
@@ -93,6 +106,8 @@ jobs:
           restore-keys: server-${{ runner.os }}-
       - name: 생성 코드가 명세와 같은지
         run: ./scripts/generate-server.sh --check
+      - name: 대시보드 클라이언트 코드가 명세와 같은지
+        run: ./scripts/generate-dashboard-client.sh --check
       - name: 테스트
         run: swift test --package-path Server --scratch-path "$LIGHTHOUSE_SCRATCH/Server"
 

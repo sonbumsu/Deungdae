@@ -78,6 +78,14 @@
 - 묶음의 횟수·영향받은 설치 수·버전은 저장하지 않고 보고에서 센다 (보고가 지워지거나 다시 묶여도 어긋나지 않게).
 - 심볼보다 크래시가 먼저 오면 2·3번으로 묶이고 나중에 다시 묶지 않는다. 릴리스 워크플로가 서버에 새 버전을 알리기 **전에** 심볼을 올리므로, 배포된 버전에서는 생기지 않는다.
 
+### D12. iOS 대시보드: 생성 클라이언트 + 캐시 먼저
+- 서버와 같은 명세·같은 생성기로 클라이언트를 만들어 커밋한다 (`scripts/generate-dashboard-client.sh`, CI가 `--check`). 생성 타입은 `DashboardCore`의 화면 모델로 옮겨 담아, 명세가 바뀌어도 화면 코드가 덜 흔들린다.
+- 화면(SwiftUI)을 뺀 모든 것(서버 통신·캐시·화면 상태)은 `DashboardCore` 패키지에 두고 맥에서 `swift test`로 시험한다. 서버 통신은 `ClientTransport`를 가짜로 바꿔, 화면 상태는 `DashboardService`를 가짜로 바꿔 시험한다.
+- **오프라인 보기**: 요청마다 응답을 JSON 그대로 SwiftData(`CachedResponse`: 열쇠·데이터·받은 시각)에 넣는다. 화면은 캐시를 먼저 보여 주고 서버에서 새로 받으면 바꾼다. 실패하면 이전 값을 두고 "오프라인 · n분 전" 띠를 띄운다. 응답을 표로 쪼개지 않는 이유: 대시보드는 읽기만 하고, 오프라인에서 필요한 건 "마지막으로 본 화면"이라서.
+- **인증**: 관리자 토큰은 키체인에, 서버 주소는 앱 그룹 UserDefaults에. 위젯과 같이 쓰도록 키체인 공유 그룹을 쓰고, 팀 없이 빌드해 그룹을 못 쓰면 앱 자신의 키체인에 저장한다 (그때 위젯은 앱이 마지막으로 받은 캐시를 보여 준다).
+- **위젯 "최근 24시간 크래시"**: 날짜 경계("오늘")는 시간대마다 달라서 서버가 세는 `crashesLast24h`(앱 목록)를 쓴다. 30분마다 새로 받고, 실패하면 앱 그룹의 캐시를 쓴다.
+- 서명: 팀 없이도 시뮬레이터에서 돌도록 `CODE_SIGN_IDENTITY = -`. 실기기는 `DEVELOPMENT_TEAM`을 넣고 Automatic으로 바꾼다.
+
 ## 저장소 구조
 
 ```
@@ -85,7 +93,7 @@
 ├── api/openapi.yaml            API 명세 (계약)
 ├── Packages/LighthouseSDK/     앱에 넣는 SDK
 ├── Server/                     Vapor 서버 (Sources/App/Generated는 생성 코드)
-├── Apps/Dashboard/             iOS 대시보드 (3단계)
+├── Apps/Dashboard/             iOS 대시보드 (project.yml → xcodegen, Packages/DashboardCore)
 ├── scripts/                    테스트·검사 스크립트
 └── .github/workflows/          CI
 ```

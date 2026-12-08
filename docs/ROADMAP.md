@@ -27,11 +27,12 @@
 - [x] SDK가 앱 실행 시간에 주는 영향 측정: 메인 스레드 중앙값 0.14 ms (`scripts/measure-start.sh`)
 
 ## 3단계. iOS 대시보드 (3주)
-- [ ] 앱 목록 → 버전 분포 차트 → 크래시 묶음 → 크래시 상세
-- [ ] SwiftData 캐시 (오프라인 보기)
-- [ ] 홈 화면 위젯 "오늘의 크래시"
-- [ ] 다크 모드, Dynamic Type, VoiceOver
-- [ ] Swift Testing으로 화면 상태·네트워크 계층 테스트
+- [x] 앱 목록 → 버전 분포 차트 → 크래시 묶음 → 크래시 상세
+- [x] SwiftData 캐시 (오프라인 보기, D12)
+- [x] 홈 화면 위젯 "최근 24시간 크래시" (시간대 문제로 "오늘" 대신 24시간)
+- [x] 다크 모드, Dynamic Type, VoiceOver (시스템 글꼴 스타일만 사용, 차트·행에 접근성 설명)
+- [x] Swift Testing으로 화면 상태·네트워크 계층 테스트 (`scripts/test-dashboard.sh`)
+- [ ] 실기기 설치 (개발자 팀 서명 필요)
 
 ## 4단계. 자동화와 심볼 처리 (2주)
 - [x] 태그 push → Universal 빌드 → GitHub 릴리스 → 서버 등록 (재사용 워크플로, docs/RELEASE.md)
