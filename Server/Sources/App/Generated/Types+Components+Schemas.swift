@@ -438,6 +438,86 @@ extension Components {
                 case crashFreeInstallRate
             }
         }
+        /// 실행 파일 하나(아키텍처 하나)의 함수 목록
+        ///
+        /// - Remark: Generated from `#/components/schemas/SymbolFile`.
+        internal struct SymbolFile: Codable, Hashable, Sendable {
+            /// LC_UUID (dwarfdump --uuid). MetricKit 콜스택의 binaryUUID와 같다.
+            ///
+            /// - Remark: Generated from `#/components/schemas/SymbolFile/binaryUUID`.
+            internal var binaryUUID: Swift.String
+            /// 실행 파일 이름 (CFBundleExecutable)
+            ///
+            /// - Remark: Generated from `#/components/schemas/SymbolFile/binaryName`.
+            internal var binaryName: Swift.String
+            /// - Remark: Generated from `#/components/schemas/SymbolFile/architecture`.
+            internal var architecture: Components.Schemas.Architecture
+            /// - Remark: Generated from `#/components/schemas/SymbolFile/version`.
+            internal var version: Swift.String
+            /// - Remark: Generated from `#/components/schemas/SymbolFile/build`.
+            internal var build: Swift.String
+            /// - Remark: Generated from `#/components/schemas/SymbolFile/symbols`.
+            internal var symbols: [Components.Schemas.Symbol]
+            /// Creates a new `SymbolFile`.
+            ///
+            /// - Parameters:
+            ///   - binaryUUID: LC_UUID (dwarfdump --uuid). MetricKit 콜스택의 binaryUUID와 같다.
+            ///   - binaryName: 실행 파일 이름 (CFBundleExecutable)
+            ///   - architecture:
+            ///   - version:
+            ///   - build:
+            ///   - symbols:
+            internal init(
+                binaryUUID: Swift.String,
+                binaryName: Swift.String,
+                architecture: Components.Schemas.Architecture,
+                version: Swift.String,
+                build: Swift.String,
+                symbols: [Components.Schemas.Symbol]
+            ) {
+                self.binaryUUID = binaryUUID
+                self.binaryName = binaryName
+                self.architecture = architecture
+                self.version = version
+                self.build = build
+                self.symbols = symbols
+            }
+            internal enum CodingKeys: String, CodingKey {
+                case binaryUUID
+                case binaryName
+                case architecture
+                case version
+                case build
+                case symbols
+            }
+        }
+        /// - Remark: Generated from `#/components/schemas/Symbol`.
+        internal struct Symbol: Codable, Hashable, Sendable {
+            /// __TEXT 세그먼트 시작으로부터의 거리 (MetricKit의 offsetIntoBinaryTextSegment와 같은 기준)
+            ///
+            /// - Remark: Generated from `#/components/schemas/Symbol/offset`.
+            internal var offset: Swift.Int
+            /// 사람이 읽는 함수 이름 (swift demangle --simplified)
+            ///
+            /// - Remark: Generated from `#/components/schemas/Symbol/name`.
+            internal var name: Swift.String
+            /// Creates a new `Symbol`.
+            ///
+            /// - Parameters:
+            ///   - offset: __TEXT 세그먼트 시작으로부터의 거리 (MetricKit의 offsetIntoBinaryTextSegment와 같은 기준)
+            ///   - name: 사람이 읽는 함수 이름 (swift demangle --simplified)
+            internal init(
+                offset: Swift.Int,
+                name: Swift.String
+            ) {
+                self.offset = offset
+                self.name = name
+            }
+            internal enum CodingKeys: String, CodingKey {
+                case offset
+                case name
+            }
+        }
         /// - Remark: Generated from `#/components/schemas/CrashGroupStatus`.
         internal enum CrashGroupStatus: String, Codable, Hashable, Sendable, CaseIterable {
             case open = "open"

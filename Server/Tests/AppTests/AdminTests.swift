@@ -98,14 +98,5 @@ extension ServerTests {
                 #expect(res.status == .notFound)
             }
         }
-
-        @Test("크래시 묶음은 아직 501")
-        func crashGroupsNotImplemented() async throws {
-            try await withServer { app in
-                let res = try await app.testing().sendRequest(.GET, "/v1/apps/com.sonbumsu.padmac/crash-groups", headers: TestSupport.adminHeaders)
-                #expect(res.status == .notImplemented)
-                #expect(res.errorCode == "not_implemented")
-            }
-        }
     }
 }

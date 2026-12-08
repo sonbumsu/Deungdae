@@ -3,6 +3,8 @@ import Foundation
 import OpenAPIRuntime
 import SQLKit
 
+enum CrashGroupingError: Error { case upsertFailed }
+
 /// 수집 API: 앱(SDK)이 부른다. 인증된 앱은 `RequestContext.app`.
 extension LighthouseAPI {
     func postEvents(_ input: Operations.PostEvents.Input) async throws -> Operations.PostEvents.Output {
@@ -54,24 +56,52 @@ extension LighthouseAPI {
         guard let installID = UUID(uuidString: report.installID) else {
             return .badRequest(.init("invalid_install_id", "installID가 UUID가 아니에요."))
         }
-        let diagnostic = String(decoding: try JSONEncoder().encode(report.diagnostic), as: UTF8.self)
+        // SDK는 실패하면 같은 보고를 다시 보낸다. 이미 받은 보고는 묶음도 다시 세지 않는다.
+        if try await sql.raw("SELECT 1 AS found FROM crash_reports WHERE id = \(bind: id)").first() != nil {
+            return .accepted(.init())
+        }
+        let diagnosticData = try JSONEncoder().encode(report.diagnostic)
+        let diagnostic = String(decoding: diagnosticData, as: UTF8.self)
 
-        // 심볼 처리와 크래시 묶기는 4단계에서 한다 (D4). 지금은 원본을 그대로 저장한다.
+        // 심볼 처리 → 앱 코드의 맨 위 함수로 묶기 (D4·D11)
+        let frames = try await Symbolicator(sql: sql, appID: app.id)
+            .resolve(CallStack.attributedFrames(diagnosticJSON: diagnosticData))
+        let groupID = try await upsertCrashGroup(
+            appID: app.id, kind: report.kind.rawValue, frames: frames, occurredAt: report.occurredAt)
+
         try await sql.raw("""
             INSERT INTO crash_reports (
                 id, app_id, install_id, occurred_at, kind,
                 exception_type, exception_code, signal, termination_reason, diagnostic,
-                version, build, platform, os_version, architecture, received_at
+                version, build, platform, os_version, architecture, received_at, group_id
             ) VALUES (
                 \(bind: id), \(bind: app.id), \(bind: installID), \(bind: report.occurredAt), \(bind: report.kind.rawValue),
                 \(bind: report.exceptionType), \(bind: report.exceptionCode), \(bind: report.signal),
                 \(bind: report.terminationReason), \(bind: diagnostic)::jsonb,
                 \(bind: report.app.version), \(bind: report.app.build), \(bind: report.app.platform.rawValue),
-                \(bind: report.app.osVersion), \(bind: report.app.architecture.rawValue), \(bind: Date())
+                \(bind: report.app.osVersion), \(bind: report.app.architecture.rawValue), \(bind: Date()), \(bind: groupID)
             )
             ON CONFLICT (id) DO NOTHING
             """).run()
         return .accepted(.init())
+    }
+
+    /// 지문이 같은 묶음이 있으면 마지막으로 본 시각을 늦추고(해결됨이었으면 다시 열고), 없으면 만든다.
+    private func upsertCrashGroup(appID: UUID, kind: String, frames: [ResolvedFrame], occurredAt: Date) async throws -> UUID {
+        let key = CrashFingerprint.make(kind: kind, frames: frames)
+        let framesJSON = String(decoding: try JSONEncoder().encode(frames.map(\.stackFrame)), as: UTF8.self)
+        let row = try await sql.raw("""
+            INSERT INTO crash_groups (id, app_id, fingerprint, title, kind, status, first_seen_at, last_seen_at, frames)
+            VALUES (\(bind: UUID()), \(bind: appID), \(bind: key.fingerprint), \(bind: key.title), \(bind: kind),
+                    'open', \(bind: occurredAt), \(bind: occurredAt), \(bind: framesJSON)::jsonb)
+            ON CONFLICT (app_id, fingerprint) DO UPDATE SET
+                first_seen_at = LEAST(crash_groups.first_seen_at, EXCLUDED.first_seen_at),
+                last_seen_at = GREATEST(crash_groups.last_seen_at, EXCLUDED.last_seen_at),
+                status = 'open'
+            RETURNING id
+            """).first()
+        guard let row else { throw CrashGroupingError.upsertFailed }
+        return try row.decode(column: "id", as: UUID.self)
     }
 
     func getLatestRelease(_ input: Operations.GetLatestRelease.Input) async throws -> Operations.GetLatestRelease.Output {

@@ -1,5 +1,5 @@
 # 앱 저장소들이 불러 쓰는 릴리스 워크플로 (docs/RELEASE.md).
-# 태그(v1.2.3) push → 유니버설 빌드 → GitHub 릴리스 → 등대 서버에 새 버전 등록.
+# 태그(v1.2.3) push → 유니버설 빌드 → GitHub 릴리스 → 심볼 올리기 → 등대 서버에 새 버전 등록.
 # 태그 없이(workflow_dispatch) 부르면 빌드와 검사만 한다 (dry run).
 name: Release app
 
@@ -99,6 +99,17 @@ jobs:
           NAME="$(basename "$ASSET")"
           ENCODED="$(python3 -c 'import sys, urllib.parse; print(urllib.parse.quote(sys.argv[1]))' "$NAME")"
           echo "DOWNLOAD_URL=https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/$ENCODED" >> "$GITHUB_ENV"
+
+      - name: 심볼 올리기 (크래시 콜스택에 함수 이름을 붙이고 묶는 데 쓴다)
+        env:
+          LIGHTHOUSE_SERVER: ${{ inputs.server }}
+          LIGHTHOUSE_ADMIN_TOKEN: ${{ secrets.lighthouse-admin-token }}
+        run: |
+          if [ "$IS_TAG" = true ]; then
+            .lighthouse/scripts/release/upload-symbols.sh "$RUNNER_TEMP/app.json"
+          else
+            .lighthouse/scripts/release/upload-symbols.sh "$RUNNER_TEMP/app.json" --dry-run
+          fi
 
       - name: 등대 서버에 등록
         if: env.IS_TAG == 'true'

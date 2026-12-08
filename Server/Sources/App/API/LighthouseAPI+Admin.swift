@@ -160,18 +160,148 @@ extension LighthouseAPI {
         return .created(.init(body: .json(release.info)))
     }
 
-    // 크래시 묶기는 심볼 처리 뒤에 한다 (D4, 4단계). 그 전까지는 501.
+    // MARK: - 심볼
+
+    func uploadSymbols(_ input: Operations.UploadSymbols.Input) async throws -> Operations.UploadSymbols.Output {
+        let file = switch input.body { case .json(let file): file }
+        guard let app = try await RegisteredApp.query(on: db).filter(\.$bundleID == input.path.bundleID).first(),
+              let appID = app.id
+        else {
+            return .notFound(.app(input.path.bundleID))
+        }
+        guard let binaryUUID = UUID(uuidString: file.binaryUUID) else {
+            return .badRequest(.init("invalid_binary_uuid", "binaryUUID가 UUID가 아니에요."))
+        }
+        guard file.symbols.count <= 200_000 else {
+            return .badRequest(.init("too_many_symbols", "심볼은 200,000개까지 받아요."))
+        }
+        guard file.symbols.allSatisfy({ $0.offset >= 0 }) else {
+            return .badRequest(.init("invalid_offset", "offset은 0 이상이어야 해요."))
+        }
+
+        // 같은 위치에 이름이 여럿이면(별칭) 처음 것만. 너무 긴 이름은 자른다.
+        var seen = Set<Int>()
+        let symbols = file.symbols
+            .filter { !$0.name.isEmpty && seen.insert($0.offset).inserted }
+            .map { (offset: Int64($0.offset), name: String($0.name.prefix(1000))) }
+
+        return try await db.transaction { db in
+            let sql = db as! any SQLDatabase
+            if let owner = try await sql.raw("SELECT app_id FROM symbol_files WHERE binary_uuid = \(bind: binaryUUID)")
+                .first()?.decode(column: "app_id", as: UUID.self), owner != appID {
+                return .badRequest(.init("binary_uuid_taken", "이 binaryUUID는 다른 앱의 심볼로 이미 올라와 있어요."))
+            }
+            // 같은 바이너리를 다시 올리면 바꿔 쓴다 (symbols는 ON DELETE CASCADE)
+            try await sql.raw("DELETE FROM symbol_files WHERE binary_uuid = \(bind: binaryUUID)").run()
+            let fileID = UUID()
+            try await sql.raw("""
+                INSERT INTO symbol_files (id, app_id, binary_uuid, binary_name, architecture, version, build, created_at)
+                VALUES (\(bind: fileID), \(bind: appID), \(bind: binaryUUID), \(bind: file.binaryName),
+                        \(bind: file.architecture.rawValue), \(bind: file.version), \(bind: file.build), \(bind: Date()))
+                """).run()
+            for start in stride(from: 0, to: symbols.count, by: 1000) {
+                let insert = sql.insert(into: "symbols").columns("symbol_file_id", "start_offset", "name")
+                for symbol in symbols[start..<min(start + 1000, symbols.count)] {
+                    insert.values(SQLBind(fileID), SQLBind(symbol.offset), SQLBind(symbol.name))
+                }
+                try await insert.run()
+            }
+            return .noContent(.init())
+        }
+    }
+
+    // MARK: - 크래시 묶음 (D11)
+
     func listCrashGroups(_ input: Operations.ListCrashGroups.Input) async throws -> Operations.ListCrashGroups.Output {
-        throw APIError.crashGroupsNotImplemented
+        guard let app = try await RegisteredApp.query(on: db).filter(\.$bundleID == input.path.bundleID).first(),
+              let appID = app.id
+        else {
+            return .notFound(.app(input.path.bundleID))
+        }
+        let status = input.query.status?.rawValue
+        let rows = try await sql.raw("""
+            \(unsafeRaw: Self.crashGroupSelect)
+            WHERE g.app_id = \(bind: appID) AND (\(bind: status)::text IS NULL OR g.status = \(bind: status))
+            GROUP BY g.id
+            ORDER BY occurrences DESC, g.last_seen_at DESC
+            LIMIT 200
+            """).all()
+        let groups = try rows.map { try Self.crashGroup(from: $0, bundleID: app.bundleID) }
+        return .ok(.init(body: .json(groups)))
     }
 
     func getCrashGroup(_ input: Operations.GetCrashGroup.Input) async throws -> Operations.GetCrashGroup.Output {
-        throw APIError.crashGroupsNotImplemented
-    }
-}
+        let notFound = Operations.GetCrashGroup.Output.notFound(
+            .init(body: .json(.init("crash_group_not_found", "없는 크래시 묶음이에요: \(input.path.groupID)"))))
+        guard let groupID = UUID(uuidString: input.path.groupID),
+              let row = try await sql.raw("""
+                  \(unsafeRaw: Self.crashGroupSelect)
+                  WHERE g.id = \(bind: groupID)
+                  GROUP BY g.id
+                  """).first(),
+              let meta = try await sql.raw("""
+                  SELECT a.bundle_id, g.frames::text AS frames_json
+                  FROM crash_groups g JOIN apps a ON a.id = g.app_id
+                  WHERE g.id = \(bind: groupID)
+                  """).first()
+        else { return notFound }
 
-private extension APIError {
-    static let crashGroupsNotImplemented = APIError(
-        .notImplemented, code: "not_implemented", message: "크래시 묶기는 아직 만들지 않았어요 (docs/ROADMAP.md 4단계)."
-    )
+        let bundleID = try meta.decode(column: "bundle_id", as: String.self)
+        let group = try Self.crashGroup(from: row, bundleID: bundleID)
+        let frames = try JSONDecoder().decode(
+            [Components.Schemas.StackFrame].self,
+            from: Data(try meta.decode(column: "frames_json", as: String.self).utf8))
+
+        let reportRows = try await sql.raw("""
+            SELECT id, occurred_at, version, build, platform, os_version, architecture
+            FROM crash_reports
+            WHERE group_id = \(bind: groupID)
+            ORDER BY occurred_at DESC
+            LIMIT 20
+            """).all()
+        let reports = try reportRows.map { row in
+            Components.Schemas.CrashReportSummary(
+                id: try row.decode(column: "id", as: UUID.self).uuidString,
+                occurredAt: try row.decode(column: "occurred_at", as: Date.self),
+                app: .init(
+                    bundleID: bundleID,
+                    version: try row.decode(column: "version", as: String.self),
+                    build: try row.decode(column: "build", as: String.self),
+                    platform: Components.Schemas.Platform(rawValue: try row.decode(column: "platform", as: String.self)) ?? .macOS,
+                    osVersion: try row.decode(column: "os_version", as: String.self),
+                    architecture: Components.Schemas.Architecture(
+                        rawValue: try row.decode(column: "architecture", as: String.self)) ?? .arm64
+                )
+            )
+        }
+        return .ok(.init(body: .json(.init(
+            value1: group,
+            value2: .init(frames: frames, recentReports: reports)
+        ))))
+    }
+
+    /// 묶음 + 보고에서 센 값. `FROM`·`WHERE`는 부르는 쪽이 붙인다.
+    static let crashGroupSelect = """
+        SELECT g.id, g.title, g.kind, g.status, g.first_seen_at, g.last_seen_at,
+               count(r.id) AS occurrences, count(DISTINCT r.install_id) AS affected_installs,
+               array_remove(array_agg(DISTINCT r.version), NULL) AS versions
+        FROM crash_groups g JOIN crash_reports r ON r.group_id = g.id
+        """
+
+    static func crashGroup(from row: any SQLRow, bundleID: String) throws -> Components.Schemas.CrashGroup {
+        let versions = try row.decode(column: "versions", as: [String].self)
+            .sorted { (AppVersion($0) ?? .zero) > (AppVersion($1) ?? .zero) }
+        return Components.Schemas.CrashGroup(
+            id: try row.decode(column: "id", as: UUID.self).uuidString,
+            bundleID: bundleID,
+            title: try row.decode(column: "title", as: String.self),
+            kind: Components.Schemas.CrashKind(rawValue: try row.decode(column: "kind", as: String.self)) ?? .crash,
+            status: Components.Schemas.CrashGroupStatus(rawValue: try row.decode(column: "status", as: String.self)) ?? .open,
+            firstSeenAt: try row.decode(column: "first_seen_at", as: Date.self),
+            lastSeenAt: try row.decode(column: "last_seen_at", as: Date.self),
+            occurrences: try row.decode(column: "occurrences", as: Int.self),
+            affectedInstalls: try row.decode(column: "affected_installs", as: Int.self),
+            versions: versions
+        )
+    }
 }

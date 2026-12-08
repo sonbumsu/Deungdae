@@ -219,6 +219,34 @@ paths:
               schema:
                 $ref: "#/components/schemas/Error"
 
+  /v1/apps/{bundleID}/symbols:
+    post:
+      operationId: uploadSymbols
+      tags: [admin]
+      summary: 바이너리 심볼 올리기 (CI, 릴리스 때 아키텍처마다)
+      description: |
+        실행 파일의 함수 목록(nm)을 올린다. 서버는 크래시 콜스택의 바이너리 UUID와 오프셋으로 함수 이름을 찾고,
+        앱 코드의 맨 위 함수로 크래시를 묶는다. 같은 binaryUUID로 다시 올리면 바꿔 쓴다.
+      security:
+        - adminToken: []
+      parameters:
+        - $ref: "#/components/parameters/BundleID"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SymbolFile"
+      responses:
+        "204":
+          description: 저장함
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
   /v1/apps/{bundleID}/crash-groups:
     get:
       operationId: listCrashGroups
@@ -519,6 +547,42 @@ components:
           minimum: 0
           maximum: 1
           description: 기간 동안 크래시가 한 번도 없었던 설치의 비율
+
+    SymbolFile:
+      type: object
+      description: 실행 파일 하나(아키텍처 하나)의 함수 목록
+      required: [binaryUUID, binaryName, architecture, version, build, symbols]
+      properties:
+        binaryUUID:
+          type: string
+          format: uuid
+          description: LC_UUID (dwarfdump --uuid). MetricKit 콜스택의 binaryUUID와 같다.
+        binaryName:
+          type: string
+          description: 실행 파일 이름 (CFBundleExecutable)
+        architecture:
+          $ref: "#/components/schemas/Architecture"
+        version:
+          type: string
+        build:
+          type: string
+        symbols:
+          type: array
+          maxItems: 200000
+          items:
+            $ref: "#/components/schemas/Symbol"
+
+    Symbol:
+      type: object
+      required: [offset, name]
+      properties:
+        offset:
+          type: integer
+          minimum: 0
+          description: __TEXT 세그먼트 시작으로부터의 거리 (MetricKit의 offsetIntoBinaryTextSegment와 같은 기준)
+        name:
+          type: string
+          description: 사람이 읽는 함수 이름 (swift demangle --simplified)
 
     CrashGroupStatus:
       type: string

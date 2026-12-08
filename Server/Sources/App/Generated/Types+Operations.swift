@@ -1280,6 +1280,200 @@ internal enum Operations {
             }
         }
     }
+    /// 바이너리 심볼 올리기 (CI, 릴리스 때 아키텍처마다)
+    ///
+    /// 실행 파일의 함수 목록(nm)을 올린다. 서버는 크래시 콜스택의 바이너리 UUID와 오프셋으로 함수 이름을 찾고,
+    /// 앱 코드의 맨 위 함수로 크래시를 묶는다. 같은 binaryUUID로 다시 올리면 바꿔 쓴다.
+    ///
+    ///
+    /// - Remark: HTTP `POST /v1/apps/{bundleID}/symbols`.
+    /// - Remark: Generated from `#/paths//v1/apps/{bundleID}/symbols/post(uploadSymbols)`.
+    internal enum UploadSymbols {
+        internal static let id: Swift.String = "uploadSymbols"
+        internal struct Input: Sendable, Hashable {
+            /// - Remark: Generated from `#/paths/v1/apps/{bundleID}/symbols/POST/path`.
+            internal struct Path: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/v1/apps/{bundleID}/symbols/POST/path/bundleID`.
+                internal var bundleID: Components.Parameters.BundleID
+                /// Creates a new `Path`.
+                ///
+                /// - Parameters:
+                ///   - bundleID:
+                internal init(bundleID: Components.Parameters.BundleID) {
+                    self.bundleID = bundleID
+                }
+            }
+            internal var path: Operations.UploadSymbols.Input.Path
+            /// - Remark: Generated from `#/paths/v1/apps/{bundleID}/symbols/POST/header`.
+            internal struct Headers: Sendable, Hashable {
+                internal var accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.UploadSymbols.AcceptableContentType>]
+                /// Creates a new `Headers`.
+                ///
+                /// - Parameters:
+                ///   - accept:
+                internal init(accept: [OpenAPIRuntime.AcceptHeaderContentType<Operations.UploadSymbols.AcceptableContentType>] = .defaultValues()) {
+                    self.accept = accept
+                }
+            }
+            internal var headers: Operations.UploadSymbols.Input.Headers
+            /// - Remark: Generated from `#/paths/v1/apps/{bundleID}/symbols/POST/requestBody`.
+            internal enum Body: Sendable, Hashable {
+                /// - Remark: Generated from `#/paths/v1/apps/{bundleID}/symbols/POST/requestBody/content/application\/json`.
+                case json(Components.Schemas.SymbolFile)
+            }
+            internal var body: Operations.UploadSymbols.Input.Body
+            /// Creates a new `Input`.
+            ///
+            /// - Parameters:
+            ///   - path:
+            ///   - headers:
+            ///   - body:
+            internal init(
+                path: Operations.UploadSymbols.Input.Path,
+                headers: Operations.UploadSymbols.Input.Headers = .init(),
+                body: Operations.UploadSymbols.Input.Body
+            ) {
+                self.path = path
+                self.headers = headers
+                self.body = body
+            }
+        }
+        internal enum Output: Sendable, Hashable {
+            internal struct NoContent: Sendable, Hashable {
+                /// Creates a new `NoContent`.
+                internal init() {}
+            }
+            /// 저장함
+            ///
+            /// - Remark: Generated from `#/paths//v1/apps/{bundleID}/symbols/post(uploadSymbols)/responses/204`.
+            ///
+            /// HTTP response code: `204 noContent`.
+            case noContent(Operations.UploadSymbols.Output.NoContent)
+            /// 저장함
+            ///
+            /// - Remark: Generated from `#/paths//v1/apps/{bundleID}/symbols/post(uploadSymbols)/responses/204`.
+            ///
+            /// HTTP response code: `204 noContent`.
+            internal static var noContent: Self {
+                .noContent(.init())
+            }
+            /// The associated value of the enum case if `self` is `.noContent`.
+            ///
+            /// - Throws: An error if `self` is not `.noContent`.
+            /// - SeeAlso: `.noContent`.
+            internal var noContent: Operations.UploadSymbols.Output.NoContent {
+                get throws {
+                    switch self {
+                    case let .noContent(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "noContent",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// 요청 형식이 잘못됨
+            ///
+            /// - Remark: Generated from `#/paths//v1/apps/{bundleID}/symbols/post(uploadSymbols)/responses/400`.
+            ///
+            /// HTTP response code: `400 badRequest`.
+            case badRequest(Components.Responses.BadRequest)
+            /// The associated value of the enum case if `self` is `.badRequest`.
+            ///
+            /// - Throws: An error if `self` is not `.badRequest`.
+            /// - SeeAlso: `.badRequest`.
+            internal var badRequest: Components.Responses.BadRequest {
+                get throws {
+                    switch self {
+                    case let .badRequest(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "badRequest",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// 키 또는 토큰이 없거나 틀림
+            ///
+            /// - Remark: Generated from `#/paths//v1/apps/{bundleID}/symbols/post(uploadSymbols)/responses/401`.
+            ///
+            /// HTTP response code: `401 unauthorized`.
+            case unauthorized(Components.Responses.Unauthorized)
+            /// The associated value of the enum case if `self` is `.unauthorized`.
+            ///
+            /// - Throws: An error if `self` is not `.unauthorized`.
+            /// - SeeAlso: `.unauthorized`.
+            internal var unauthorized: Components.Responses.Unauthorized {
+                get throws {
+                    switch self {
+                    case let .unauthorized(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "unauthorized",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// 없는 앱 또는 리소스
+            ///
+            /// - Remark: Generated from `#/paths//v1/apps/{bundleID}/symbols/post(uploadSymbols)/responses/404`.
+            ///
+            /// HTTP response code: `404 notFound`.
+            case notFound(Components.Responses.NotFound)
+            /// The associated value of the enum case if `self` is `.notFound`.
+            ///
+            /// - Throws: An error if `self` is not `.notFound`.
+            /// - SeeAlso: `.notFound`.
+            internal var notFound: Components.Responses.NotFound {
+                get throws {
+                    switch self {
+                    case let .notFound(response):
+                        return response
+                    default:
+                        try throwUnexpectedResponseStatus(
+                            expectedStatus: "notFound",
+                            response: self
+                        )
+                    }
+                }
+            }
+            /// Undocumented response.
+            ///
+            /// A response with a code that is not documented in the OpenAPI document.
+            case undocumented(statusCode: Swift.Int, OpenAPIRuntime.UndocumentedPayload)
+        }
+        internal enum AcceptableContentType: AcceptableProtocol {
+            case json
+            case other(Swift.String)
+            internal init?(rawValue: Swift.String) {
+                switch rawValue.lowercased() {
+                case "application/json":
+                    self = .json
+                default:
+                    self = .other(rawValue)
+                }
+            }
+            internal var rawValue: Swift.String {
+                switch self {
+                case let .other(string):
+                    return string
+                case .json:
+                    return "application/json"
+                }
+            }
+            internal static var allCases: [Self] {
+                [
+                    .json
+                ]
+            }
+        }
+    }
     /// 크래시 묶음 목록 (자주 난 순)
     ///
     /// - Remark: HTTP `GET /v1/apps/{bundleID}/crash-groups`.

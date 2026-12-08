@@ -4,7 +4,7 @@
 git tag v0.2.0 && git push origin v0.2.0
    └▶ GitHub Actions (앱 저장소의 .github/workflows/release.yml)
         └▶ 등대의 .github/workflows/release-app.yml
-             빌드 → 배포 파일에서 앱 정보 읽기 → 태그와 버전 확인 → GitHub 릴리스 → 등대 서버에 등록
+             빌드 → 배포 파일에서 앱 정보 읽기 → 태그와 버전 확인 → GitHub 릴리스 → 심볼 올리기 → 등대 서버에 등록
                                                                         └▶ 앱들이 "새 버전" 알림을 띄운다
 ```
 
@@ -40,9 +40,15 @@ git tag v0.2.0 && git push origin v0.2.0
 | 지원 칩 | 실행 파일 (`lipo -archs`). 맥코디언처럼 Apple Silicon 전용이면 Intel 맥에는 알리지 않는다 |
 | 내려받기 주소, SHA-256 | GitHub 릴리스의 배포 파일 |
 
+## 심볼
+
+릴리스마다 실행 파일의 함수 목록을 아키텍처별로 서버에 올린다 (`scripts/release/upload-symbols.sh`).
+서버는 이걸로 크래시 콜스택에 함수 이름을 붙이고 같은 크래시끼리 묶는다 (`docs/ARCHITECTURE.md` D11).
+새 버전 등록보다 먼저 올리므로, 사용자가 새 버전을 받을 때는 이미 심볼이 있다.
+
 ## 빌드만 시험하기 (dry run)
 
-앱 저장소의 Actions › **Release** › **Run workflow**. 태그가 아니면 빌드와 앱 정보 검사만 하고, 배포 파일은 Actions 결과물(dry-run, 3일 보관)로 남긴다.
+앱 저장소의 Actions › **Release** › **Run workflow**. 태그가 아니면 빌드, 앱 정보 검사, 심볼 뽑기(올리지 않음)만 하고, 배포 파일은 Actions 결과물(dry-run, 3일 보관)로 남긴다.
 
 ## 새 앱에 붙이기
 

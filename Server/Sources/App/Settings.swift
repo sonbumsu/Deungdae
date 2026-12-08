@@ -10,6 +10,8 @@ struct Settings: Sendable {
     var ingestRequestsPerMinute: Int
     /// 요청 본문 최대 크기. MetricKit 진단 원본이 수백 KB까지 나올 수 있다.
     var maxRequestBodyBytes: Int = 1 << 20
+    /// 심볼 올리기 본문 최대 크기 (함수 수천 개 × 이름)
+    var maxSymbolBodyBytes: Int = 16 << 20
     /// 켜질 때 마이그레이션을 실행할지 (배포용. 로컬에서는 `App migrate`)
     var autoMigrate: Bool = false
 

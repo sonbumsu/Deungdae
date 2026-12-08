@@ -55,7 +55,7 @@ struct AuthMiddleware: ServerMiddleware {
         switch operationID {
         case "getHealth": .open
         case "postEvents", "postCrash", "getLatestRelease": .ingest
-        case "listApps", "getAppSummary", "createRelease", "listCrashGroups", "getCrashGroup": .admin
+        case "listApps", "getAppSummary", "createRelease", "uploadSymbols", "listCrashGroups", "getCrashGroup": .admin
         default: nil
         }
     }
@@ -121,6 +121,8 @@ func constantTimeEquals(_ a: String, _ b: String) -> Bool {
 /// OpenAPIVapor는 본문을 스트림으로 넘겨서 Vapor의 본문 크기 제한이 걸리지 않는다. 여기서 막는다.
 struct BodyLimitMiddleware: ServerMiddleware {
     let maxBytes: Int
+    /// 작업마다 다른 한도 (심볼 목록은 크다)
+    var overrides: [String: Int] = [:]
 
     func intercept(
         _ request: HTTPRequest,
@@ -130,6 +132,7 @@ struct BodyLimitMiddleware: ServerMiddleware {
         next: @Sendable (HTTPRequest, HTTPBody?, ServerRequestMetadata) async throws -> (HTTPResponse, HTTPBody?)
     ) async throws -> (HTTPResponse, HTTPBody?) {
         guard let body else { return try await next(request, nil, metadata) }
+        let maxBytes = overrides[operationID] ?? self.maxBytes
         let tooLarge = errorResponse(.contentTooLarge, code: "body_too_large", message: "요청 본문이 \(maxBytes)바이트를 넘어요.")
         if case .known(let length) = body.length, length > maxBytes {
             return tooLarge

@@ -38,6 +38,15 @@ internal protocol APIProtocol: Sendable {
     /// - Remark: HTTP `POST /v1/apps/{bundleID}/releases`.
     /// - Remark: Generated from `#/paths//v1/apps/{bundleID}/releases/post(createRelease)`.
     func createRelease(_ input: Operations.CreateRelease.Input) async throws -> Operations.CreateRelease.Output
+    /// 바이너리 심볼 올리기 (CI, 릴리스 때 아키텍처마다)
+    ///
+    /// 실행 파일의 함수 목록(nm)을 올린다. 서버는 크래시 콜스택의 바이너리 UUID와 오프셋으로 함수 이름을 찾고,
+    /// 앱 코드의 맨 위 함수로 크래시를 묶는다. 같은 binaryUUID로 다시 올리면 바꿔 쓴다.
+    ///
+    ///
+    /// - Remark: HTTP `POST /v1/apps/{bundleID}/symbols`.
+    /// - Remark: Generated from `#/paths//v1/apps/{bundleID}/symbols/post(uploadSymbols)`.
+    func uploadSymbols(_ input: Operations.UploadSymbols.Input) async throws -> Operations.UploadSymbols.Output
     /// 크래시 묶음 목록 (자주 난 순)
     ///
     /// - Remark: HTTP `GET /v1/apps/{bundleID}/crash-groups`.
@@ -132,6 +141,25 @@ extension APIProtocol {
         body: Operations.CreateRelease.Input.Body
     ) async throws -> Operations.CreateRelease.Output {
         try await createRelease(Operations.CreateRelease.Input(
+            path: path,
+            headers: headers,
+            body: body
+        ))
+    }
+    /// 바이너리 심볼 올리기 (CI, 릴리스 때 아키텍처마다)
+    ///
+    /// 실행 파일의 함수 목록(nm)을 올린다. 서버는 크래시 콜스택의 바이너리 UUID와 오프셋으로 함수 이름을 찾고,
+    /// 앱 코드의 맨 위 함수로 크래시를 묶는다. 같은 binaryUUID로 다시 올리면 바꿔 쓴다.
+    ///
+    ///
+    /// - Remark: HTTP `POST /v1/apps/{bundleID}/symbols`.
+    /// - Remark: Generated from `#/paths//v1/apps/{bundleID}/symbols/post(uploadSymbols)`.
+    internal func uploadSymbols(
+        path: Operations.UploadSymbols.Input.Path,
+        headers: Operations.UploadSymbols.Input.Headers = .init(),
+        body: Operations.UploadSymbols.Input.Body
+    ) async throws -> Operations.UploadSymbols.Output {
+        try await uploadSymbols(Operations.UploadSymbols.Input(
             path: path,
             headers: headers,
             body: body

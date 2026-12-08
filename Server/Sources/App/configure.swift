@@ -7,6 +7,7 @@ func configure(_ app: Application, settings: Settings) async throws {
     let postgres = try SQLPostgresConfiguration(url: settings.databaseURL)
     app.databases.use(.postgres(configuration: postgres), as: .psql)
     app.migrations.add(CreateInitialSchema())
+    app.migrations.add(AddCrashGrouping())
 
     app.asyncCommands.use(RegisterAppCommand(), as: "register-app")
 
@@ -32,7 +33,10 @@ func configure(_ app: Application, settings: Settings) async throws {
                 adminToken: settings.adminToken,
                 limiter: RateLimiter(requestsPerMinute: settings.ingestRequestsPerMinute)
             ),
-            BodyLimitMiddleware(maxBytes: settings.maxRequestBodyBytes),
+            BodyLimitMiddleware(
+                maxBytes: settings.maxRequestBodyBytes,
+                overrides: ["uploadSymbols": settings.maxSymbolBodyBytes]
+            ),
         ]
     )
 }
