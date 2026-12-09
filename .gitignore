@@ -17,3 +17,8 @@ Package.resolved
 
 # 대시보드 Xcode 프로젝트는 Apps/Dashboard/project.yml에서 만든다
 Apps/Dashboard/*.xcodeproj/
+# xcodegen이 project.yml의 info·entitlements에서 만드는 파일
+Apps/Dashboard/Dashboard/Info.plist
+Apps/Dashboard/Dashboard/Dashboard.entitlements
+Apps/Dashboard/Widget/Info.plist
+Apps/Dashboard/Widget/Widget.entitlements
