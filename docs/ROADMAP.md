@@ -2,6 +2,17 @@
 
 학교와 병행 기준 약 10~12주.
 
+## 지금 상태 (2026-12-09)
+
+0~5단계 개발은 끝났고, 6개 앱 모두 0.2.1로 등대에 연결돼 있다. 남은 건 코드 밖의 일 2개.
+
+| 남은 일 | 할 일 |
+|---|---|
+| 대시보드 실기기 설치 | 개발자 팀 ID를 정해 `Apps/Dashboard/project.yml`의 `DEVELOPMENT_TEAM`에 넣고 `CODE_SIGN_STYLE: Automatic`으로 바꾼 뒤, `xcodegen generate` → Xcode에서 아이폰을 골라 ⌘R |
+| 30초 데모 영상 | `/Applications/등대 데모.app`을 `--crash cart`로 크래시 → 다시 켜기 → 대시보드에서 등대 데모 › 크래시 묶음 열기를 녹화 (`Apps/CrashDemo/README.md`) |
+
+평소 운영: 앱 새 버전은 태그 push (`docs/RELEASE.md`), 크래시·통계는 대시보드 (`Apps/Dashboard/README.md`).
+
 ## 0단계. 준비 (1주)
 - [x] 저장소 구조, 설계 문서
 - [x] API 명세 초안 (`api/openapi.yaml`)
